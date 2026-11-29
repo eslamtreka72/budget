@@ -1,0 +1,36 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ميزانية الشهر</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#faf7f2;color:#2e2623;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:28px;margin:8px 0 2px}.sub{color:#7a6e68;margin-bottom:18px}
+h2{font-size:19px;margin:24px 0 10px}.cards{display:flex;gap:10px}.card{flex:1;background:#fff;border:1px solid #eadfd3;border-radius:14px;padding:12px}
+.card small{display:block;color:#7a6e68;font-size:13px}.card b{font-size:22px}.g b{color:#2f7d6b}.r b{color:#b5482f}
+a.box{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid #eadfd3;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+a.box.cur{border:2px solid #2f7d6b;background:#eef7f4}.row{display:flex;justify-content:space-between;gap:10px}.dt{color:#7a6e68;direction:ltr;unicode-bidi:embed}
+.bar{height:12px;background:#eadfd3;border-radius:6px;margin:8px 0;overflow:hidden}.fill{height:100%;background:#2f7d6b}.fill.over{background:#b5482f}
+.muted{color:#5b4f49;font-size:14px}.back{display:inline-block;margin:6px 0 4px;padding:8px 14px;background:#fff;border:1px solid #eadfd3;border-radius:10px;text-decoration:none;color:inherit}
+a.box.row{display:flex}.tag{background:#eef7f4;color:#2f7d6b;border-radius:8px;padding:1px 8px;font-size:13px}div.box{background:#fff;border:1px solid #eadfd3;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+</style></head><body><main id="app"></main><script>
+const BUDGET=12000,WB=3000;
+const E=[{"date": "2026-11-28", "amount": 300, "note": "", "cat": ""}, {"date": "2026-11-29", "amount": 20, "note": "مواصلات", "cat": "مواصلات"}, {"date": "2026-11-29", "amount": 50, "note": "فول وطعمية", "cat": "أكل"}, {"date": "2026-11-29", "amount": 140, "note": "دوفلاك (صيدلية)", "cat": "صيدلية"}, {"date": "2026-11-29", "amount": 17, "note": "كيس مكرونة", "cat": "بقالة وسوبر ماركت"}, {"date": "2026-11-29", "amount": 45, "note": "لبن لتر", "cat": "بقالة وسوبر ماركت"}, {"date": "2026-11-29", "amount": 30, "note": "جبنة رودس ربع", "cat": "بقالة وسوبر ماركت"}, {"date": "2026-11-29", "amount": 100, "note": "تبرعات", "cat": "تبرعات"}];
+const W=[["2026-11-28","2026-12-04"],["2026-12-05","2026-12-11"],["2026-12-12","2026-12-18"],["2026-12-19","2026-12-25"]];
+const f=n=>n.toLocaleString("en-US"),fd=d=>d.slice(8,10)+"/"+d.slice(5,7)+"/"+d.slice(0,4),sh=d=>d.slice(8,10)+"/"+d.slice(5,7);
+const sum=l=>l.reduce((s,x)=>s+x.amount,0);
+const today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+const add=(d,n)=>new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
+const wk=i=>{const[s,e]=W[i];const sp=sum(E.filter(x=>x.date>=s&&x.date<=e));return{i,s,e,sp,left:WB-sp}};
+let cur=W.findIndex(([s,e])=>today>=s&&today<=e);if(cur<0)cur=today<W[0][0]?0:3;
+const lab=n=>n<0?"تجاوز":"متبقي";
+function bar(w){return `<div class="bar"><div class="fill ${w.sp>WB?"over":""}" style="width:${Math.min(100,w.sp*100/WB)}%"></div></div>`}
+function home(){const tot=sum(E),l=BUDGET-tot,days=[...new Set(E.map(x=>x.date))].sort().reverse();
+let h=`<h1>ميزانية الشهر</h1><div class="sub">الميزانية الشهرية ${f(BUDGET)} ج.م · 4 أسابيع × ${f(WB)} (من السبت إلى الجمعة)</div>
+<div class="cards"><div class="card"><small>الميزانية</small><b>${f(BUDGET)}</b></div><div class="card r"><small>المصروف</small><b>${f(tot)}</b></div><div class="card g"><small>${lab(l)}</small><b>${f(Math.abs(l))}</b></div></div><h2>الأسابيع (اضغط لعرض الأيام)</h2>`;
+for(let i=0;i<4;i++){const w=wk(i);h+=`<a class="box ${i==cur?"cur":""}" href="#/week/${i+1}"><div class="row"><b>الأسبوع ${i+1}${i==cur?" · الحالي":""}</b><span class="dt">${sh(w.s)} - ${sh(w.e)}</span></div>${bar(w)}<div class="row muted"><span>تم صرف <b>${f(w.sp)}</b></span><span>${lab(w.left)} <b>${f(Math.abs(w.left))}</b></span></div></a>`}
+h+="<h2>الإجمالي اليومي</h2>";for(const d of days)h+=`<a class="box row" href="#/day/${d}"><span class="dt">${fd(d)}</span><b>${f(sum(E.filter(x=>x.date==d)))} ج.م</b></a>`;return h}
+function week(n){const i=n-1;if(!W[i])return home();const w=wk(i);let h=`<a class="back" href="#/">← رجوع</a><h2>الأسبوع ${n} · <span class="dt">${sh(w.s)} - ${sh(w.e)}</span></h2><div class="cards"><div class="card"><small>الميزانية</small><b>${f(WB)}</b></div><div class="card r"><small>المصروف</small><b>${f(w.sp)}</b></div><div class="card g"><small>${lab(w.left)}</small><b>${f(Math.abs(w.left))}</b></div></div><h2>الأيام</h2>`;
+for(let k=0;k<7;k++){const d=add(w.s,k),it=E.filter(x=>x.date==d);h+=it.length?`<a class="box row" href="#/day/${d}"><span class="dt">${fd(d)}</span><b>${f(sum(it))} ج.م</b></a>`:`<div class="box row muted"><span class="dt">${fd(d)}</span><span>-</span></div>`}return h}
+function day(d){const it=E.filter(x=>x.date==d);const i=W.findIndex(([s,e])=>d>=s&&d<=e);let h=`<a class="back" href="#/week/${i+1}">← رجوع للأسبوع</a><h2><span class="dt">${fd(d)}</span> · ${f(sum(it))} ج.م</h2>`;
+for(const x of it)h+=`<div class="box"><div class="row"><b dir="auto">${x.note||"بدون تفاصيل"}</b><b>${f(x.amount)} ج.م</b></div><div class="muted">${x.cat?`<span class="tag">${x.cat}</span>`:"بدون تصنيف"}</div></div>`;return h}
+function render(){const p=location.hash.replace(/^#\/?/,"").split("/");const a=document.getElementById("app");
+a.innerHTML=p[0]=="week"?week(+p[1]):p[0]=="day"?day(p[1]):home();window.scrollTo(0,0)}
+addEventListener("hashchange",render);render();
+</script></body></html>
