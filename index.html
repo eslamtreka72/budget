@@ -62,6 +62,7 @@ const wk=i=>{const[s,e]=W[i];const sp=sum(E.filter(x=>x.date>=s&&x.date<=e));con
 let cur=W.findIndex(([s,e])=>today>=s&&today<=e);if(cur<0)cur=today<W[0][0]?0:3;
 let catSel=-1;
 const lab=n=>n<0?"تجاوز":"متبقي";
+const mlabel=()=>BUDGET-sum(E)<0?"تجاوز الشهر":"المتبقي من الشهر";
 const bar=w=>`<div class="bar"><div class="fill ${w.sp>w.t?"over":""}" style="width:${Math.min(100,w.sp*100/(w.t||1))}%"></div></div>`;
 function cats(list){const m={};for(const x of list){const c=x.cat||"غير مصنف";m[c]=(m[c]||0)+x.amount}const t=sum(list)||1;
  return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="box"><div class="row"><b>${c}</b><b>${f(v)} ج.م</b></div><div class="bar"><div class="fill gold" style="width:${v*100/t}%"></div></div><div class="muted">${Math.round(v*100/t)}% من الإجمالي</div></div>`).join("")||'<div class="box muted">لا توجد مصروفات</div>'}
@@ -70,10 +71,10 @@ function catBlock(){const list=catSel<0?E:E.filter(x=>x.date>=W[catSel][0]&&x.da
 function home(){const tot=sum(E),l=BUDGET-tot,days=[...new Set(E.map(x=>x.date))].sort().reverse();
 let h=`<h1>ميزانية الشهر</h1><div class="sub">الميزانية الشهرية ${f(BUDGET)} ج.م · هدف الأسبوع ${f(targetFor(cur))} (من السبت إلى الجمعة)</div>
 <div class="cards"><div class="card"><small>الميزانية</small><b>${f(BUDGET)}</b></div><div class="card r"><small>المصروف</small><b>${f(tot)}</b></div><div class="card g"><small>${lab(l)}</small><b>${f(Math.abs(l))}</b></div></div><h2>الأسابيع (اضغط لعرض الأيام)</h2>`;
-for(let i=0;i<4;i++){const w=wk(i);h+=`<a class="box ${i==cur?"cur":""}" href="#/week/${i+1}"><div class="row"><b>الأسبوع ${i+1}${i==cur?" · الحالي":""}</b><span class="dt">${sh(w.s)} - ${sh(w.e)}</span></div>${bar(w)}<div class="row muted"><span>تم صرف <b>${f(w.sp)}</b></span><span>${i==cur?`المتبقي من الشهر <b>${f(BUDGET-sum(E))}</b>`:`${lab(w.left)} <b>${f(Math.abs(w.left))}</b>`}</span></div></a>`}
+for(let i=0;i<4;i++){const w=wk(i);h+=`<a class="box ${i==cur?"cur":""}" href="#/week/${i+1}"><div class="row"><b>الأسبوع ${i+1}${i==cur?" · الحالي":""}</b><span class="dt">${sh(w.s)} - ${sh(w.e)}</span></div>${bar(w)}<div class="row muted"><span>تم صرف <b>${f(w.sp)}</b></span><span>${i==cur?`${mlabel()} <b>${f(Math.abs(BUDGET-sum(E)))}</b>`:`${lab(w.left)} <b>${f(Math.abs(w.left))}</b>`}</span></div></a>`}
 h+=catBlock();
 h+="<h2>الإجمالي اليومي</h2>";for(const d of days)h+=`<a class="box row" href="#/day/${d}"><span><span class="wd">${wdn(d)}</span> <span class="dt">${fd(d)}</span></span><b>${f(sum(E.filter(x=>x.date==d)))} ج.م</b></a>`;return h}
-function week(n){const i=n-1;if(!W[i])return home();const w=wk(i);let h=`<a class="back" href="#/">← رجوع</a><h2>الأسبوع ${n} · <span class="dt">${sh(w.s)} - ${sh(w.e)}</span></h2><div class="cards"><div class="card"><small>هدف الأسبوع</small><b>${f(w.t)}</b></div><div class="card r"><small>المصروف</small><b>${f(w.sp)}</b></div><div class="card g"><small>${i==cur?"المتبقي من الشهر":lab(w.left)}</small><b>${f(i==cur?BUDGET-sum(E):Math.abs(w.left))}</b></div></div><h2>الأيام</h2>`;
+function week(n){const i=n-1;if(!W[i])return home();const w=wk(i);let h=`<a class="back" href="#/">← رجوع</a><h2>الأسبوع ${n} · <span class="dt">${sh(w.s)} - ${sh(w.e)}</span></h2><div class="cards"><div class="card"><small>هدف الأسبوع</small><b>${f(w.t)}</b></div><div class="card r"><small>المصروف</small><b>${f(w.sp)}</b></div><div class="card g"><small>${i==cur?mlabel():lab(w.left)}</small><b>${f(i==cur?Math.abs(BUDGET-sum(E)):Math.abs(w.left))}</b></div></div><h2>الأيام</h2>`;
 for(let k=0;k<7;k++){const d=add(w.s,k),it=E.filter(x=>x.date==d);const lbl=`<span><span class="wd">${wdn(d)}</span> <span class="dt">${fd(d)}</span></span>`;h+=it.length?`<a class="box row" href="#/day/${d}">${lbl}<b>${f(sum(it))} ج.م</b></a>`:`<div class="box row muted">${lbl}<span>-</span></div>`}
 h+=`<h2>حسب التصنيف</h2>`+cats(E.filter(x=>x.date>=w.s&&x.date<=w.e));return h}
 function day(d){const it=E.filter(x=>x.date==d);const i=W.findIndex(([s,e])=>d>=s&&d<=e);let h=`<a class="back" href="#/week/${i+1}">← رجوع للأسبوع</a><h2><span class="wd">${wdn(d)}</span> <span class="dt">${fd(d)}</span> · ${f(sum(it))} ج.م</h2>`;
